@@ -1,56 +1,126 @@
-// Cloudflare Pages Function: /api/meals
-// Each person's sync code is hashed and used as the owner key, so data stays separate.
-const H = { 'Cache-Control': 'no-store' };
-const json = (o, s = 200) => Response.json(o, { status: s, headers: H });
+// Dinner Log worker: accounts (username + password), sessions, and per-user meals in D1.
+const enc = s => new TextEncoder().encode(s);
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const rand = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+const sha = async s => hex(await crypto.subtle.digest('SHA-256', enc(s)));
+const json = (o, s = 200, extra = {}) => new Response(JSON.stringify(o), {
+  status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra }
+});
+const cookie = (t, age) => `session=${t}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
+const DAY = 864e5, SESSION_DAYS = 180;
 
-async function sha(s) {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
-  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+async function pbkdf2(pw, saltHex) {
+  const key = await crypto.subtle.importKey('raw', enc(pw), 'PBKDF2', false, ['deriveBits']);
+  const salt = new Uint8Array(saltHex.match(/../g).map(h => parseInt(h, 16)));
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 100000 }, key, 256));
+}
+function same(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+function getCookie(req) {
+  const m = (req.headers.get('Cookie') || '').match(/(?:^|; )session=([a-f0-9]+)/);
+  return m ? m[1] : '';
+}
+async function currentUser(req, env) {
+  const t = getCookie(req);
+  if (!/^[a-f0-9]{64}$/.test(t)) return null;
+  const r = await env.DB.prepare('SELECT username, expires FROM sessions WHERE token = ?').bind(await sha(t)).first();
+  return r && r.expires > Date.now() ? r.username : null;
+}
+async function startSession(env, username) {
+  const t = rand(32);
+  await env.DB.prepare('DELETE FROM sessions WHERE expires < ?').bind(Date.now()).run();
+  await env.DB.prepare('INSERT INTO sessions (token, username, expires) VALUES (?, ?, ?)')
+    .bind(await sha(t), username, Date.now() + SESSION_DAYS * DAY).run();
+  return cookie(t, SESSION_DAYS * 86400);
+}
+async function readBody(request) {
+  try { return await request.json(); } catch { return null; }
 }
 
-async function handle(request, env) {
-  const code = request.headers.get('X-Code') || '';
-  if (!/^[a-f0-9]{32}$/.test(code)) return json({ error: 'Invalid sync code' }, 401);
-  const owner = await sha(code);
-  const db = env.DB;
-
-  if (request.method === 'GET') {
-    const { results } = await db.prepare('SELECT data FROM meals WHERE owner = ?').bind(owner).all();
-    return json({ meals: results.map(r => JSON.parse(r.data)) });
+async function handle(request, env, url) {
+  const p = url.pathname, db = env.DB;
+  if (request.method !== 'GET') {
+    const o = request.headers.get('Origin');
+    if (o && new URL(o).host !== url.host) return json({ error: 'Bad origin' }, 403);
   }
 
-  if (request.method === 'PUT') {
-    let body;
-    try { body = await request.json(); } catch { return json({ error: 'Bad JSON' }, 400); }
-    const list = body && body.meals;
-    if (!Array.isArray(list) || list.length > 200) return json({ error: 'Bad meals' }, 400);
-    const stmts = [];
-    for (const m of list) {
-      if (!m || typeof m.id !== 'string' || m.id.length > 40) return json({ error: 'Bad meal' }, 400);
-      const data = JSON.stringify(m);
-      if (data.length > 4000) return json({ error: 'Meal too large' }, 400);
-      stmts.push(db.prepare(
-        'INSERT INTO meals (owner, id, data) VALUES (?, ?, ?) ON CONFLICT(owner, id) DO UPDATE SET data = excluded.data'
-      ).bind(owner, m.id, data));
+  if (p === '/api/me') {
+    return json({ user: await currentUser(request, env), invite: !!env.INVITE_CODE });
+  }
+
+  if (p === '/api/register' || p === '/api/login') {
+    if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+    const b = await readBody(request);
+    const u = b && typeof b.username === 'string' ? b.username.trim().toLowerCase() : '';
+    const pw = b && typeof b.password === 'string' ? b.password : '';
+    if (!/^[a-z0-9_-]{3,20}$/.test(u) || pw.length < 8 || pw.length > 200) {
+      return json({ error: 'Check your username and password (8+ characters).' }, 400);
     }
-    if (stmts.length) await db.batch(stmts);
-    return json({ ok: true });
+    const row = await db.prepare('SELECT username, salt, hash FROM users WHERE username = ?').bind(u).first();
+    if (p === '/api/register') {
+      if (env.INVITE_CODE && !same(String(b.invite || ''), String(env.INVITE_CODE))) {
+        return json({ error: 'Wrong invite code.' }, 403);
+      }
+      if (row) return json({ error: 'That username is taken.' }, 409);
+      const salt = rand(16);
+      await db.prepare('INSERT INTO users (username, salt, hash) VALUES (?, ?, ?)').bind(u, salt, await pbkdf2(pw, salt)).run();
+      return json({ ok: true }, 200, { 'Set-Cookie': await startSession(env, u) });
+    }
+    const salt = row ? row.salt : rand(16);
+    const h = await pbkdf2(pw, salt);
+    if (!row || !same(h, row.hash)) return json({ error: 'Wrong username or password.' }, 401);
+    return json({ ok: true }, 200, { 'Set-Cookie': await startSession(env, u) });
   }
 
-  if (request.method === 'DELETE') {
-    const id = new URL(request.url).searchParams.get('id');
-    if (!id) return json({ error: 'Missing id' }, 400);
-    await db.prepare('DELETE FROM meals WHERE owner = ? AND id = ?').bind(owner, id).run();
-    return json({ ok: true });
+  if (p === '/api/logout') {
+    const t = getCookie(request);
+    if (/^[a-f0-9]{64}$/.test(t)) await db.prepare('DELETE FROM sessions WHERE token = ?').bind(await sha(t)).run();
+    return json({ ok: true }, 200, { 'Set-Cookie': cookie('', 0) });
   }
 
-  return json({ error: 'Method not allowed' }, 405);
+  if (p === '/api/meals') {
+    const owner = await currentUser(request, env);
+    if (!owner) return json({ error: 'Not signed in' }, 401);
+
+    if (request.method === 'GET') {
+      const { results } = await db.prepare('SELECT data FROM meals WHERE owner = ?').bind(owner).all();
+      return json({ meals: results.map(r => JSON.parse(r.data)) });
+    }
+    if (request.method === 'PUT') {
+      const body = await readBody(request);
+      const list = body && body.meals;
+      if (!Array.isArray(list) || list.length > 200) return json({ error: 'Bad meals' }, 400);
+      const stmts = [];
+      for (const m of list) {
+        if (!m || typeof m.id !== 'string' || m.id.length > 40) return json({ error: 'Bad meal' }, 400);
+        const data = JSON.stringify(m);
+        if (data.length > 4000) return json({ error: 'Meal too large' }, 400);
+        stmts.push(db.prepare(
+          'INSERT INTO meals (owner, id, data) VALUES (?, ?, ?) ON CONFLICT(owner, id) DO UPDATE SET data = excluded.data'
+        ).bind(owner, m.id, data));
+      }
+      if (stmts.length) await db.batch(stmts);
+      return json({ ok: true });
+    }
+    if (request.method === 'DELETE') {
+      const id = url.searchParams.get('id');
+      if (!id) return json({ error: 'Missing id' }, 400);
+      await db.prepare('DELETE FROM meals WHERE owner = ? AND id = ?').bind(owner, id).run();
+      return json({ ok: true });
+    }
+    return json({ error: 'Method not allowed' }, 405);
+  }
+  return json({ error: 'Not found' }, 404);
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/meals') return handle(request, env);
+    if (url.pathname.startsWith('/api/')) return handle(request, env, url);
     return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
   }
 };
