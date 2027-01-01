@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dinner Log 2027</title>
+<meta name="claude:search" content="A personal dinner diary for 2027. Log each evening meal with a star rating, a taste score, cuisine, where it came from, tags, cost and notes, then browse the history. At year end a tap-through story recap, like Spotify Wrapped, shows your top cuisine, best meal, streaks and more.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fbf6ee;--card:#fff;--tx:#2a1f1a;--mut:#7a6a60;--ac:#d6336c;--ac2:#f59f00;--bd:#eadfd1;--inp:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1412;--card:#262019;--tx:#f6ece2;--mut:#a39384;--ac:#ff6b9d;--ac2:#ffc53d;--bd:#3a3028;--inp:#1f1914;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1412;--card:#262019;--tx:#f6ece2;--mut:#a39384;--ac:#ff6b9d;--ac2:#ffc53d;--bd:#3a3028;--inp:#1f1914;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Trebuchet MS",Verdana,sans-serif}
+h1,h2,.big{font-family:Georgia,"Times New Roman",serif}
+main{max-width:640px;margin:0 auto;padding:16px 16px 80px}
+header h1{font-size:2rem;margin:8px 0 2px}
+header p{margin:0 0 14px;color:var(--mut)}
+nav{display:flex;gap:6px;margin-bottom:16px}
+nav button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:700;margin:12px 0 4px;font-size:.92rem}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--inp);color:var(--tx);font:inherit}
+textarea{min-height:64px;resize:vertical}
+input[type=range]{padding:0;accent-color:var(--ac)}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.stars{display:flex;gap:4px}
+.stars button{background:none;border:0;font-size:2rem;line-height:1;cursor:pointer;color:var(--bd);padding:2px}
+.stars button.on{color:var(--ac2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:6px 12px;border-radius:99px;border:1px solid var(--bd);background:var(--inp);color:var(--tx);font:inherit;font-size:.88rem;cursor:pointer}
+.chips button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn{padding:12px 18px;border:0;border-radius:10px;background:var(--ac);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.btn.alt{background:none;border:1px solid var(--bd);color:var(--tx);font-weight:400}
+.btn.sm{padding:6px 10px;font-size:.85rem}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ac2);outline-offset:2px}
+.meal{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--bd);padding:12px 0}
+.meal:last-child{border:0}
+.meal h3{margin:0;font-size:1.05rem}
+.meta{color:var(--mut);font-size:.85rem}
+.pill{display:inline-block;background:var(--bd);border-radius:99px;padding:1px 8px;font-size:.75rem;margin:2px 4px 0 0}
+.stat{display:flex;gap:10px;margin-bottom:14px}.stat div{flex:1;text-align:center}
+.stat b{display:block;font:700 1.6rem Georgia,serif;color:var(--ac)}
+.hide{display:none}
+.msg{color:var(--mut);text-align:center;padding:18px 0}
+/* wrapped */
+.stage{position:relative;width:min(100%,400px);aspect-ratio:9/16;max-height:76vh;margin:0 auto;border-radius:22px;overflow:hidden;color:#fff;user-select:none;-webkit-user-select:none}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:44px 28px 28px;text-wrap:balance}
+.slide .k{font-size:1.05rem;opacity:.9;margin:0 0 12px}
+.slide .big{font-size:2.9rem;line-height:1.05;margin:0 0 14px;font-weight:700;overflow-wrap:anywhere}
+.slide .sub{font-size:1.1rem;opacity:.92;margin:0}
+.slide ol{margin:14px 0 0;padding-left:22px;font-size:1.05rem}
+.c0{background:linear-gradient(160deg,#7b2ff7,#f107a3)}
+.c1{background:linear-gradient(160deg,#ff7a18,#af002d)}
+.c2{background:linear-gradient(160deg,#0f9b8e,#1a2a6c)}
+.c3{background:linear-gradient(160deg,#f7b733,#fc4a1a)}
+.c4{background:linear-gradient(160deg,#134e5e,#71b280)}
+.c5{background:linear-gradient(160deg,#c21500,#ffc500)}
+.c6{background:linear-gradient(160deg,#3a1c71,#d76d77)}
+.bars{position:absolute;top:14px;left:14px;right:14px;display:flex;gap:4px;z-index:3}
+.bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}
+.bars i.d{background:#fff}
+.tap{position:absolute;top:0;bottom:0;width:40%;z-index:2;background:none;border:0;cursor:pointer}
+.tap.l{left:0}.tap.r{right:0;width:60%}
+.ctl{display:flex;justify-content:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+@media (prefers-reduced-motion:no-preference){.slide>*{animation:pop .5s both}.slide>*:nth-child(2){animation-delay:.12s}.slide>*:nth-child(3){animation-delay:.24s}}
+@keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Dinner Log 2027</h1><p>One meal a night. Rate it, remember it, relive it in December. <span id="sy" class="meta" role="status"></span></p></header>
+<nav role="tablist"><button role="tab" data-t="log" aria-selected="true">Log</button><button role="tab" data-t="hist" aria-selected="false">History</button><button role="tab" data-t="wrap" aria-selected="false">Wrapped</button></nav>
+
+<section id="log">
+<form class="card" id="f" onsubmit="return false">
+<div class="row"><div><label for="date">Date</label><input type="date" id="date"></div><div><label for="src">Where from</label><select id="src"><option>Home cooked</option><option>Takeaway</option><option>Restaurant</option><option>Ready meal</option><option>Someone else’s house</option></select></div></div>
+<label for="name">What did you eat?</label><input id="name" placeholder="e.g. Chicken katsu curry" autocomplete="off">
+<div class="row"><div><label for="cui">Cuisine</label><input id="cui" list="cl" placeholder="e.g. Japanese"></div><div><label for="cost">Cost (£, optional)</label><input id="cost" type="number" min="0" step="0.01" inputmode="decimal"></div></div>
+<datalist id="cl"><option>British</option><option>Italian</option><option>Indian</option><option>Chinese</option><option>Japanese</option><option>Mexican</option><option>Thai</option><option>Middle Eastern</option><option>American</option><option>French</option><option>Spanish</option><option>Korean</option></datalist>
+<label>Overall rating</label><div class="stars" id="stars"></div>
+<label for="taste">Taste: <span id="tv">7</span>/10</label><input type="range" id="taste" min="1" max="10" value="7">
+<label>Vibe</label><div class="chips" id="tags"></div>
+<label>Would you have it again?</label><div class="chips" id="again"><button type="button" data-v="1" class="on">Yes</button><button type="button" data-v="0">No</button></div>
+<label for="notes">Notes</label><textarea id="notes" placeholder="What stood out? What would you change?"></textarea>
+<p style="margin:16px 0 0"><button class="btn" id="save">Save meal</button> <button class="btn alt hide" id="cancel" type="button">Cancel edit</button> <span id="ok" class="meta" role="status"></span></p>
+</form>
+</section>
+
+<section id="hist" class="hide">
+<div class="card stat"><div><b id="s1">0</b><span class="meta">meals</span></div><div><b id="s2">–</b><span class="meta">avg stars</span></div><div><b id="s3">–</b><span class="meta">avg taste</span></div></div>
+<div class="row" style="margin-bottom:12px"><div><select id="fm" aria-label="Filter by month"></select></div><div><input id="q" placeholder="Search meals" aria-label="Search meals"></div></div>
+<div class="card" id="list"></div>
+<details class="card"><summary>Sync code</summary>
+<p class="meta">Your meals are saved online under this private code. Anyone who has it can see and edit your meals, so keep it to yourself. Enter it on another device to see the same log.</p>
+<input id="cd" readonly aria-label="Your sync code">
+<label for="nc">Use a different code</label><input id="nc" placeholder="Paste a code from another device" autocomplete="off">
+<p><button class="btn sm alt" id="uc" type="button">Switch to this code</button> <span id="cm" class="meta" role="status"></span></p></details>
+<details class="card"><summary>Backup and restore</summary>
+<p class="meta">Your meals are saved online, but a backup copy is still handy. Restoring adds the meals in the backup to your log.</p>
+<textarea id="bk" aria-label="Backup text"></textarea>
+<p><button class="btn sm" id="cp" type="button">Copy backup</button> <button class="btn sm alt" id="rs" type="button">Restore from text</button> <span id="bm" class="meta" role="status"></span></p></details>
+</section>
+
+<section id="wrap" class="hide">
+<div class="row" style="margin-bottom:12px"><div><select id="wy" aria-label="Year"></select></div><div><button class="btn alt" id="demo" style="width:100%">Preview with sample data</button></div></div>
+<div id="wbox"></div>
+</section>
+</main>
+<script>
+const KEY='dinnerlog-2027';
+let meals=[],editing=null,stars=0,again=1,tags=new Set(),pend=null,demo=false;
+const TAGS=['Spicy','Healthy','Comfort food','Quick','Fancy','Leftovers','Veggie','Filling','Experiment'];
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function load(){try{meals=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){meals=[]}}
+const CK='dinnerlog-2027-code';let code='';
+try{code=localStorage.getItem(CK)||''}catch(e){}
+if(!/^[a-f0-9]{32}$/.test(code)){code=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem(CK,code)}catch(e){}}
+function setSync(t){$('sy').textContent=t}
+async function api(method,body,q){try{const r=await fetch('/api/meals'+(q||''),{method,headers:{'X-Code':code,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});if(!r.ok)throw 0;setSync('Synced');return await r.json()}catch(e){setSync('Offline: saved on this device only');return null}}
+async function push(list){for(let i=0;i<list.length;i+=100){if(!await api('PUT',{meals:list.slice(i,i+100)}))return null}return true}
+async function pull(){setSync('Syncing…');const r=await api('GET');if(!r)return;
+  if(!r.meals.length&&meals.length){await push(meals)}else{meals=r.meals;save()}
+  if(!$('hist').classList.contains('hide'))renderHist()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(meals))}catch(e){$('ok').textContent='Could not save in this browser. Use Backup to keep a copy.'}}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+const tally=a=>{const m={};a.forEach(i=>m[i]=(m[i]||0)+1);return Object.entries(m).sort((x,y)=>y[1]-x[1])};
+const dayNum=s=>{const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+
+/* tabs */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  ['log','hist','wrap'].forEach(t=>$(t).classList.toggle('hide',t!==b.dataset.t));
+  if(b.dataset.t==='hist')renderHist();if(b.dataset.t==='wrap')initWrap();
+});
+
+/* form */
+function drawStars(){$('stars').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" class="${n<=stars?'on':''}" data-n="${n}" aria-label="${n} star${n>1?'s':''}">★</button>`).join('');
+  $('stars').querySelectorAll('button').forEach(b=>b.onclick=()=>{stars=+b.dataset.n;drawStars()})}
+function drawTags(){$('tags').innerHTML=TAGS.map(t=>`<button type="button" class="${tags.has(t)?'on':''}">${t}</button>`).join('');
+  $('tags').querySelectorAll('button').forEach(b=>b.onclick=()=>{tags.has(b.textContent)?tags.delete(b.textContent):tags.add(b.textContent);drawTags()})}
+function drawAgain(){$('again').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===again))}
+$('again').querySelectorAll('button').forEach(b=>b.onclick=()=>{again=+b.dataset.v;drawAgain()});
+$('taste').oninput=()=>$('tv').textContent=$('taste').value;
+function resetForm(){editing=null;stars=0;again=1;tags=new Set();$('name').value=$('cui').value=$('cost').value=$('notes').value='';$('taste').value=7;$('tv').textContent=7;$('date').value=today();$('cancel').classList.add('hide');$('save').textContent='Save meal';drawStars();drawTags();drawAgain()}
+$('save').onclick=()=>{
+  const name=$('name').value.trim();
+  if(!name){$('ok').textContent='Add what you ate first.';$('name').focus();return}
+  if(!stars){$('ok').textContent='Pick a star rating.';return}
+  const m={id:editing||Date.now().toString(36),date:$('date').value||today(),name,src:$('src').value,cuisine:$('cui').value.trim(),stars,taste:+$('taste').value,tags:[...tags],cost:$('cost').value?+$('cost').value:null,again,notes:$('notes').value.trim()};
+  const i=meals.findIndex(x=>x.id===m.id);i>=0?meals[i]=m:meals.push(m);save();push([m]);
+  const was=editing;resetForm();$('ok').textContent=was?'Meal updated.':'Meal saved.';setTimeout(()=>$('ok').textContent='',2500)};
+$('cancel').onclick=resetForm;
+
+/* history */
+function renderHist(){
+  const ms=[...new Set(meals.map(m=>m.date.slice(0,7)))].sort().reverse();const cur=$('fm').value;
+  $('fm').innerHTML='<option value="">All months</option>'+ms.map(k=>`<option value="${k}">${MN[+k.slice(5)-1]} ${k.slice(0,4)}</option>`).join('');$('fm').value=ms.includes(cur)?cur:'';
+  const q=$('q').value.toLowerCase(),f=$('fm').value;
+  const l=meals.filter(m=>(!f||m.date.startsWith(f))&&(!q||(m.name+m.cuisine+m.notes).toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date));
+  $('s1').textContent=meals.length;$('s2').textContent=meals.length?avg(meals.map(m=>m.stars)).toFixed(1):'–';$('s3').textContent=meals.length?avg(meals.map(m=>m.taste)).toFixed(1):'–';
+  $('list').innerHTML=l.length?l.map(m=>`<div class="meal"><div><h3>${esc(m.name)}</h3><div class="meta">${m.date} · ${esc(m.src)}${m.cuisine?' · '+esc(m.cuisine):''}${m.cost!=null?' · £'+m.cost.toFixed(2):''}</div><div>${m.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}</div>${m.notes?`<div class="meta">${esc(m.notes)}</div>`:''}</div>
+  <div style="text-align:right;flex:none"><div style="color:var(--ac2)">${'★'.repeat(m.stars)}</div><div class="meta">taste ${m.taste}/10</div><button class="btn sm alt" data-e="${m.id}">Edit</button> <button class="btn sm alt" data-d="${m.id}">Delete</button></div></div>`).join(''):'<p class="msg">No meals here yet. Log tonight’s dinner to get started.</p>';
+  $('list').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>edit(b.dataset.e));
+  $('list').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(pend===b.dataset.d){const did=pend;meals=meals.filter(m=>m.id!==did);pend=null;save();api('DELETE',null,'?id='+encodeURIComponent(did));renderHist()}else{pend=b.dataset.d;renderHist()}});
+  if(pend){const b=$('list').querySelector(`[data-d="${pend}"]`);if(b)b.textContent='Tap again to delete'}}
+$('fm').onchange=$('q').oninput=()=>{pend=null;renderHist()};
+function edit(id){const m=meals.find(x=>x.id===id);if(!m)return;editing=id;stars=m.stars;again=m.again;tags=new Set(m.tags);
+  $('date').value=m.date;$('src').value=m.src;$('name').value=m.name;$('cui').value=m.cuisine;$('cost').value=m.cost??'';$('taste').value=m.taste;$('tv').textContent=m.taste;$('notes').value=m.notes;
+  drawStars();drawTags();drawAgain();$('cancel').classList.remove('hide');$('save').textContent='Update meal';
+  document.querySelector('nav button[data-t=log]').click();window.scrollTo(0,0)}
+$('cp').onclick=()=>{const t=JSON.stringify(meals);$('bk').value=t;$('bk').select();try{navigator.clipboard.writeText(t).then(()=>$('bm').textContent='Copied.',()=>$('bm').textContent='Select the text above and copy it.')}catch(e){$('bm').textContent='Select the text above and copy it.'}};
+$('rs').onclick=()=>{try{const a=JSON.parse($('bk').value);if(!Array.isArray(a))throw 0;meals=a;save();push(a).then(pull);renderHist();$('bm').textContent='Restored '+a.length+' meals.'}catch(e){$('bm').textContent='That text isn’t a valid backup.'}};
+
+/* wrapped */
+$('uc').onclick=()=>{const c=$('nc').value.trim().toLowerCase();if(!/^[a-f0-9]{32}$/.test(c)){$('cm').textContent='That isn’t a valid code.';return}
+  code=c;try{localStorage.setItem(CK,c)}catch(e){}$('cd').value=c;$('nc').value='';meals=[];save();$('cm').textContent='Switched.';pull()};
+function sample(){const n=['Chicken katsu curry','Spaghetti bolognese','Margherita pizza','Pad thai','Lamb tagine','Fish and chips','Chicken tikka masala','Burrito bowl','Mushroom risotto','Beef ramen'];
+  const cu=['Japanese','Italian','Italian','Thai','Middle Eastern','British','Indian','Mexican','Italian','Japanese'],sr=['Home cooked','Home cooked','Home cooked','Takeaway','Restaurant'];
+  let seed=7;const r=()=>(seed=(seed*9301+49297)%233280)/233280;const out=[];
+  for(let d=0;d<300;d++){if(r()<.12)continue;const i=Math.floor(r()*10),dt=new Date(Date.UTC(2027,0,1+d));
+    out.push({id:'s'+d,date:dt.toISOString().slice(0,10),name:n[i],src:sr[Math.floor(r()*5)],cuisine:cu[i],stars:1+Math.floor(r()*5),taste:3+Math.floor(r()*8),tags:[TAGS[Math.floor(r()*9)]],cost:r()<.4?+(8+r()*25).toFixed(2):null,again:r()<.8?1:0,notes:''})}return out}
+function initWrap(){const ys=[...new Set(meals.map(m=>m.date.slice(0,4)))];if(!ys.includes('2027'))ys.push('2027');ys.sort().reverse();const c=$('wy').value;
+  $('wy').innerHTML=ys.map(y=>`<option>${y}</option>`).join('');$('wy').value=ys.includes(c)?c:(ys.includes('2027')?'2027':ys[0]);demo=false;showWrap()}
+$('wy').onchange=()=>{demo=false;showWrap()};$('demo').onclick=()=>{demo=true;$('wy').value='2027';showWrap()};
+function showWrap(){const y=$('wy').value,ms=(demo?sample():meals).filter(m=>m.date.startsWith(y));
+  if(ms.length<3){$('wbox').innerHTML=`<p class="msg">${ms.length?'Log at least 3 meals':'No meals logged for '+y+' yet. Log at least 3 meals'} to unlock your Wrapped, or preview it with sample data.</p>`;return}
+  play(build(ms,y))}
+function sl(c,k,big,sub,extra){return `<div class="slide ${c}"><p class="k">${k}</p><p class="big">${big}</p>${sub?`<p class="sub">${sub}</p>`:''}${extra||''}</div>`}
+function build(ms,y){
+  const n=ms.length,dates=[...new Set(ms.map(m=>m.date))].sort(),nd=dates.length;
+  const cu=tally(ms.filter(m=>m.cuisine).map(m=>m.cuisine)),nm=tally(ms.map(m=>m.name.trim().toLowerCase()));
+  const disp=k=>(ms.find(m=>m.name.trim().toLowerCase()===k)||{}).name;
+  const sorted=[...ms].sort((a,b)=>b.stars-a.stars||b.taste-a.taste||a.date.localeCompare(b.date));const best=sorted[0],worst=sorted[sorted.length-1];
+  const bm={},bd={};ms.forEach(m=>{const mo=+m.date.slice(5,7)-1,wd=new Date(dayNum(m.date)*864e5).getUTCDay();(bm[mo]=bm[mo]||[]).push(m.stars);(bd[wd]=bd[wd]||[]).push(m.stars)});
+  const top=o=>Object.entries(o).map(([k,v])=>[+k,avg(v),v.length]).sort((a,b)=>b[1]-a[1]||b[2]-a[2])[0];
+  const mo=top(bm),wd=top(bd),busy=Object.entries(bd).sort((a,b)=>b[1].length-a[1].length)[0];
+  const home=ms.filter(m=>m.src==='Home cooked').length,costs=ms.filter(m=>m.cost!=null),spend=costs.reduce((s,m)=>s+m.cost,0);
+  let run=1,mx=1;const dn=dates.map(dayNum);for(let i=1;i<dn.length;i++){run=dn[i]-dn[i-1]===1?run+1:1;mx=Math.max(mx,run)}
+  const tg=tally(ms.flatMap(m=>m.tags)),ag=Math.round(100*ms.filter(m=>m.again).length/n);
+  const topC=cu[0]?cu[0][0]:null,topT=tg[0]?tg[0][0]:null;
+  const who=topC?`The ${topC} devotee`:'The adventurous eater';
+  const S=[];
+  S.push(sl('c0','Your '+y+' in dinners','Let’s see what you ate','Tap to move through your year.'));
+  S.push(sl('c1','You logged','<span style="font-size:4.5rem">'+n+'</span> dinners',`across ${nd} different nights, or ${Math.round(100*nd/365)}% of the year.`));
+  if(cu.length)S.push(sl('c2','Your top cuisine was',esc(cu[0][0]),`${cu[0][1]} dinners.`,cu.length>1?`<ol>${cu.slice(1,4).map(c=>`<li>${esc(c[0])} (${c[1]})</li>`).join('')}</ol>`:''));
+  S.push(nm[0][1]>1?sl('c3','Your most repeated meal',esc(disp(nm[0][0])),`You had it ${nm[0][1]} times. Some things are just right.`):sl('c3','You never repeated yourself',nm.length+' different meals','Every dinner was a new one.'));
+  S.push(sl('c4','Best dinner of the year',esc(best.name),`${'★'.repeat(best.stars)} and ${best.taste}/10 for taste, on ${best.date}.`));
+  S.push(sl('c5','Your average dinner scored',avg(ms.map(m=>m.stars)).toFixed(1)+' stars',`${avg(ms.map(m=>m.taste)).toFixed(1)}/10 for taste. Best month: ${MN[mo[0]]} (${mo[1].toFixed(1)} stars).`));
+  S.push(sl('c6','Best night to eat',DN[wd[0]]+'s',`Rated ${wd[1].toFixed(1)} stars on average. Your busiest night to log was ${DN[+busy[0]]}.`));
+  S.push(sl('c2','Home or out?',Math.round(100*home/n)+'% home cooked',`${n-home} dinners came from takeaways, restaurants or someone else’s kitchen.`+(costs.length?` Dinners you priced added up to £${spend.toFixed(2)}.`:'')));
+  S.push(sl('c1','Longest streak',mx+(mx===1?' night':' nights')+' in a row','Logged back to back, no skipped dinners.'));
+  S.push(sl('c3','And the lowest point',esc(worst.name),`${worst.stars} star${worst.stars>1?'s':''} on ${worst.date}. We don’t talk about it.`));
+  S.push(sl('c0','Your dinner personality',who,(topT?`Your most common vibe was “${esc(topT)}”. `:'')+`You’d have ${ag}% of your meals again.`));
+  S.push(sl('c4','That’s a wrap','See you in '+(+y+1),'Keep logging and do it all again next year.'));
+  return S}
+let cur=0,SL=[];
+function play(S){SL=S;cur=0;$('wbox').innerHTML=`<div class="stage" id="st"><div class="bars" id="bars"></div><div id="sv"></div><button class="tap l" aria-label="Previous slide"></button><button class="tap r" aria-label="Next slide"></button></div><div class="ctl"><button class="btn sm alt" id="rp">Replay</button></div>`;
+  $('st').querySelector('.l').onclick=()=>go(cur-1);$('st').querySelector('.r').onclick=()=>go(cur+1);$('rp').onclick=()=>go(0);go(0)}
+function go(i){if(i<0)i=0;if(i>=SL.length)i=SL.length-1;cur=i;$('sv').innerHTML=SL[i];$('bars').innerHTML=SL.map((_,j)=>`<i class="${j<=i?'d':''}"></i>`).join('')}
+document.addEventListener('keydown',e=>{if($('wrap').classList.contains('hide')||!$('st'))return;if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)});
+
+load();resetForm();$('cd').value=code;pull();
+</script>
+</body>
+</html>
