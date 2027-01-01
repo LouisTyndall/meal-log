@@ -4,3 +4,13 @@ CREATE TABLE IF NOT EXISTS meals (
   data TEXT NOT NULL,
   PRIMARY KEY (owner, id)
 );
+CREATE TABLE IF NOT EXISTS users (
+  username TEXT PRIMARY KEY,
+  salt TEXT NOT NULL,
+  hash TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  username TEXT NOT NULL,
+  expires INTEGER NOT NULL
+);
